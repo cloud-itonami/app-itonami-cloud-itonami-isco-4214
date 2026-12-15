@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-4214
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.debtcollectionrecovery.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-4214")
+  (:iri-base "https://itonami.cloud/ns/debt-collection-recovery#")
+
+  (class :debt-collection-recovery/CollectionRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:debt-collection-recovery/DomainGovernedArtifact])
+    (:primary-key :debt-collection-recovery/entityId)
+    (:required [:debt-collection-recovery/entityId :debt-collection-recovery/debtorReference :debt-collection-recovery/outstandingAmount :debt-collection-recovery/pipelineState :debt-collection-recovery/lastTransitionTimestamp :debt-collection-recovery/isEscalated])
+    (:invariant "The actor graph must follow the state sequence :intake -> :advise -> :govern -> :decide -> :commit with :request-approval and :hold as inter")
+    (:meaning "Orchestrator"))
+
+  (class :debt-collection-recovery/CorrespondenceNotice
+    (:extends [:kotoba/Resource])
+    (:implements [:debt-collection-recovery/DomainGovernedArtifact])
+    (:primary-key :debt-collection-recovery/entityId)
+    (:required [:debt-collection-recovery/entityId :debt-collection-recovery/noticeType :debt-collection-recovery/dispatchTimestamp :debt-collection-recovery/channel :debt-collection-recovery/templateVersion])
+    (:invariant "Every actor decision must pass through the governor before reaching :commit; hard-severity policies produce an unconditional :hold and canno")
+    (:meaning "Policy Enforcer"))
+
+  (class :debt-collection-recovery/GovernorPolicy
+    (:extends [:kotoba/Resource])
+    (:implements [:debt-collection-recovery/DomainGovernedArtifact])
+    (:primary-key :debt-collection-recovery/entityId)
+    (:required [:debt-collection-recovery/entityId :debt-collection-recovery/policyName :debt-collection-recovery/severity :debt-collection-recovery/isActive :debt-collection-recovery/maxContactFrequency :debt-collection-recovery/effectiveFrom])
+    (:invariant "The advisor must produce a recommendation before the governor evaluates the record; if the advisor is unavailable the actor must halt at :ad")
+    (:meaning "Recommendation Engine"))
+
+  (class :debt-collection-recovery/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:debt-collection-recovery/DomainGovernedArtifact])
+    (:primary-key :debt-collection-recovery/entityId)
+    (:required [:debt-collection-recovery/entityId :debt-collection-recovery/eventTimestamp :debt-collection-recovery/eventType :debt-collection-recovery/actorId :debt-collection-recovery/payloadHash])
+    (:invariant "Every state transition, governor verdict, and human approval must produce exactly one ledger entry with a verifiable payload hash; entries a")
+    (:meaning "Immutable Record"))
+
+  (class :debt-collection-recovery/CollectionAdvisor
+    (:extends [:kotoba/Resource])
+    (:implements [:debt-collection-recovery/DomainGovernedArtifact])
+    (:primary-key :debt-collection-recovery/entityId)
+    (:required [:debt-collection-recovery/entityId :debt-collection-recovery/advisorVersion :debt-collection-recovery/recommendationScore :debt-collection-recovery/lastRunTimestamp :debt-collection-recovery/isCompliant])
+    (:invariant "All collection records, notices, and ledger entries must belong to exactly one PracticeProfile; cross-practice data access is prohibited to")
+    (:meaning "Domain Boundary"))
+
+  (class :debt-collection-recovery/PracticeProfile
+    (:extends [:kotoba/Resource])
+    (:implements [:debt-collection-recovery/DomainGovernedArtifact])
+    (:primary-key :debt-collection-recovery/entityId)
+    (:required [:debt-collection-recovery/entityId :debt-collection-recovery/practiceName :debt-collection-recovery/iscoCode :debt-collection-recovery/licenseType :debt-collection-recovery/foundedTimestamp :debt-collection-recovery/isActive])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "Configuration and identity of the independent debt collection practice instance."))
+
+  (relation :debt-collection-recovery/collectionRecordHasNotice
+    (:from :debt-collection-recovery/CollectionRecord)
+    (:to :debt-collection-recovery/CorrespondenceNotice)
+    (:foreign-key :debt-collection-recovery/entityId))
+
+  (relation :debt-collection-recovery/governorPolicyGovernsRecord
+    (:from :debt-collection-recovery/GovernorPolicy)
+    (:to :debt-collection-recovery/CollectionRecord)
+    (:foreign-key :debt-collection-recovery/entityId))
+
+  (relation :debt-collection-recovery/collectionRecordHasLedgerEntry
+    (:from :debt-collection-recovery/CollectionRecord)
+    (:to :debt-collection-recovery/AuditLedgerEntry)
+    (:foreign-key :debt-collection-recovery/entityId))
+
+  (relation :debt-collection-recovery/advisorRecommendsForRecord
+    (:from :debt-collection-recovery/CollectionAdvisor)
+    (:to :debt-collection-recovery/CollectionRecord)
+    (:foreign-key :debt-collection-recovery/entityId))
+
+  (relation :debt-collection-recovery/practiceProfileContainsRecord
+    (:from :debt-collection-recovery/PracticeProfile)
+    (:to :debt-collection-recovery/CollectionRecord)
+    (:foreign-key :debt-collection-recovery/entityId))
+
+  (action :debt-collection-recovery/dispatch-collection-notice
+    (:target :debt-collection-recovery/CorrespondenceNotice)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates and dispatches a new collection notice for a given collection record, respecting governor policy constraints."))
+
+  (action :debt-collection-recovery/escalate-for-approval
+    (:target :debt-collection-recovery/CollectionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Moves a collection record into the request-approval state, pausing automated processing and requiring human-in-the-loop intervention."))
+
+  (action :debt-collection-recovery/commit-collection-decision
+    (:target :debt-collection-recovery/CollectionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Finalises a collection record by committing the decision after governor approval, writing an audit ledger entry."))
+
+  (action :debt-collection-recovery/hold-collection-record
+    (:target :debt-collection-recovery/CollectionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Places a collection record on hold when a hard governor policy violation is detected, blocking further automated actions."))
+
+  (action :debt-collection-recovery/activate-governor-policy
+    (:target :debt-collection-recovery/GovernorPolicy)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Enables a governor policy rule so it is enforced against all incoming collection records."))
+
+)
