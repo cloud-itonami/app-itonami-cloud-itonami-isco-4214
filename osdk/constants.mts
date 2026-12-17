@@ -1,11 +1,33 @@
 export const REPO_FULL_NAME = "cloud-itonami/app-itonami-cloud-itonami-isco-4214" as const;
 export const ONTOLOGY_RID = "ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-isco-421-v1" as const;
-export const ONTOLOGY_NAMESPACE = "cloud.itonami.debtcollectionrecovery" as const;
+export const ONTOLOGY_NAMESPACE = "cloud.itonami.isco4214" as const;
 export const ONTOLOGY_API_NAME = "cloudItonamiAppItonamiCloudItonamiIsco4214" as const;
-export const ONTOLOGY_DISPLAY_NAME = "Independent Debt Collection & Recovery Practice" as const;
-export const ONTOLOGY_SUMMARY = "Ontology for ISCO-08 4214 (Debt Collectors and Related Workers): models the correspondence robot, governor-gated actor pipeline, collection records, and audit ledger of a forkable OSS debt collection" as const;
-export const INTERFACE_API_NAME = "DomainGovernedArtifact" as const;
-export const SDK_PACKAGE_NAME = "@itonami/debt-collection-recovery-osdk/1" as const;
+export const ONTOLOGY_DISPLAY_NAME = "ISCO-4214 Canonical Taxonomy" as const;
+export const ONTOLOGY_SUMMARY = "ISCO-4214: cloud-itonami-isco-4214" as const;
+export const INTERFACE_API_NAME = "gov.DomainGovernedArtifact" as const;
+export const CROSS_ONTOLOGY_MODE = true as const;
+export const ONTOLOGY_VERIFICATION_STATE = "confirmed" as const;
+export const CANONICAL_PARENT_OBJECT = "oac.BunruiTaikeiScheme" as const;
+export const CANONICAL_PARENT_INTERFACE = "oac.ShokugyoGyoseiBunrui" as const;
+export const IMPORTED_ONTOLOGY_REFS = ["west-manifest.governance-core (gov.DomainGovernedArtifact, gov.RepositoryAnchor)","itonami.oac.keisan.shushu (oac.BunruiTaikeiScheme)"] as const;
+export const CROSS_ONTOLOGY_LINKS = [
+  {
+    "apiName": "isco4214ToRepositoryAnchor",
+    "fromObject": "Isco4214SchemeEntry",
+    "targetObject": "gov.RepositoryAnchor",
+    "targetOntology": "west-manifest.governance-core",
+    "foreignKey": "repositoryAnchorId"
+  },
+  {
+    "apiName": "isco4214ToCanonicalParent",
+    "fromObject": "Isco4214SchemeEntry",
+    "targetObject": "oac.BunruiTaikeiScheme",
+    "targetOntology": "itonami.oac.keisan.shushu",
+    "foreignKey": "canonicalTargetId"
+  }
+] as const;
+export const MD_DOCS_INDEXED = 9 as const;
+export const SDK_PACKAGE_NAME = "@itonami/isco-4214-osdk/1" as const;
 export const GREEN_CROSS_ADR = "ADR-2608130100" as const;
 export const CREDENTIAL_CARDS_ADR = "ADR-0093" as const;
 export const RESERVED_YATAVERSE_PORT = 8788 as const;
@@ -17,33 +39,23 @@ export const GOVERNANCE_STATUSES = ["admitted", "passed", "recorded", "blocked"]
 export type GovernanceStatus = (typeof GOVERNANCE_STATUSES)[number];
 
 export const OBJECT_TYPE_PRIMARY_KEYS = {
-  "CollectionRecord": "entityId",
-  "CorrespondenceNotice": "entityId",
-  "GovernorPolicy": "entityId",
-  "AuditLedgerEntry": "entityId",
-  "CollectionAdvisor": "entityId",
-  "PracticeProfile": "entityId"
+  "Isco4214SchemeEntry": "schemeEntryId",
+  "Isco4214ConceptNode": "conceptNodeId",
+  "Isco4214CrosswalkEdge": "crosswalkEdgeId",
+  "Isco4214Receipt": "receiptId"
 } as const;
 export const ACTION_BINDINGS = {
-  "dispatch-collection-notice": {
-    "objectType": "CorrespondenceNotice",
-    "primaryKey": "entityId"
+  "confirm-taxonomy-scheme": {
+    "objectType": "Isco4214SchemeEntry",
+    "primaryKey": "schemeEntryId"
   },
-  "escalate-for-approval": {
-    "objectType": "CollectionRecord",
-    "primaryKey": "entityId"
+  "register-concept-node": {
+    "objectType": "Isco4214ConceptNode",
+    "primaryKey": "conceptNodeId"
   },
-  "commit-collection-decision": {
-    "objectType": "CollectionRecord",
-    "primaryKey": "entityId"
-  },
-  "hold-collection-record": {
-    "objectType": "CollectionRecord",
-    "primaryKey": "entityId"
-  },
-  "activate-governor-policy": {
-    "objectType": "GovernorPolicy",
-    "primaryKey": "entityId"
+  "record-crosswalk-edge": {
+    "objectType": "Isco4214CrosswalkEdge",
+    "primaryKey": "crosswalkEdgeId"
   }
 } as const;
 export type ActionApiName = keyof typeof ACTION_BINDINGS;
