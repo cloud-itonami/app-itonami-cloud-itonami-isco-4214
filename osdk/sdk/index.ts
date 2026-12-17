@@ -1,22 +1,16 @@
-export {
-  activateGovernorPolicy,
-  commitCollectionDecision,
-  dispatchCollectionNotice,
-  escalateForApproval,
-  holdCollectionRecord,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  AuditLedgerEntry,
-  CollectionAdvisor,
-  CollectionRecord,
-  CorrespondenceNotice,
-  GovernorPolicy,
-  PracticeProfile,
+  RepositoryAnchor,
+  Isco4214ConceptNode,
+  Isco4214CrosswalkEdge,
+  Isco4214Receipt,
+  Isco4214SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
